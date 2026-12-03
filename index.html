@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PitchLab Coach — Singing &amp; Speaking Studio</title>
+    <meta name="description" content="Real-time singing pitch tuner, Whisper pronunciation analysis, and spoken AI coaching powered by Pollinations BYOP." />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-logo">PL</div>
+            <div>
+                <h1>PitchLab Coach</h1>
+                <p>Practice Singing &amp; Speaking with Live Feedback · Powered by <a href="https://pollinations.ai/?ref=badge" target="_blank" rel="noopener">pollinations.ai</a></p>
+            </div>
+        </div>
+        <div class="auth-cluster">
+            <span id="auth-status" class="pill">Local Tuner Ready · Sign in for AI Coaching</span>
+            <polli-connect app-key="pk_MGURr39qJEnVNdW5" budget="5" expiry="7" models="text,audio"></polli-connect>
+        </div>
+    </header>
+
+    <main class="container">
+        <nav class="mode-tabs" role="tablist">
+            <button id="tab-singing" class="tab-btn active" type="button">🎵 Singing &amp; Intonation</button>
+            <button id="tab-speaking" class="tab-btn" type="button">🎙 Speaking &amp; Pronunciation</button>
+        </nav>
+
+        <!-- SINGING TAB -->
+        <section id="panel-singing" class="panel-grid">
+            <div class="card">
+                <h2>Live Pitch &amp; Intonation Canvas</h2>
+                <div class="controls-inline">
+                    <select id="scale-select">
+                        <option value="c_major">C Major Scale (C4–G4)</option>
+                        <option value="fifth_jump">Perfect Fifth Jumps (C4–G4–C5)</option>
+                        <option value="minor_arp">A Minor Arpeggio (A3–C4–E4–A4)</option>
+                        <option value="sustain_a4">Sustained Concert A4 (440 Hz)</option>
+                    </select>
+                    <button id="btn-play-guide" class="btn" type="button">🔊 Play Guide Tone</button>
+                    <button id="btn-mic-sing" class="btn btn-primary" type="button">🎤 Start Pitch Mic</button>
+                </div>
+
+                <canvas id="pitch-canvas" width="760" height="300"></canvas>
+
+                <div class="tuner-readout">
+                    <div class="metric">
+                        <span class="lbl">Detected Note</span>
+                        <strong id="note-val">—</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="lbl">Frequency</span>
+                        <strong id="freq-val">— Hz</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="lbl">Intonation Offset</span>
+                        <strong id="cents-val">0 ¢</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="lbl">On-Pitch Stability</span>
+                        <strong id="accuracy-val">0%</strong>
+                    </div>
+                </div>
+                <div class="cents-meter">
+                    <div class="cents-center"></div>
+                    <div id="cents-needle" class="cents-needle"></div>
+                </div>
+            </div>
+
+            <aside class="card">
+                <h2>AI Vocal Coach (BYOP)</h2>
+                <p class="hint">Sing a phrase into your mic (zero Pollen for the live tuner), then request personalized coaching + a spoken warm-up drill.</p>
+                <div class="btn-col">
+                    <button id="btn-coach-sing" class="btn btn-teal" type="button">Get Vocal Coaching Feedback (BYOP)</button>
+                    <button id="btn-speak-sing" class="btn hidden" type="button">🔊 Play Spoken Exercise Drill</button>
+                </div>
+                <audio id="sing-audio" controls class="hidden" style="width:100%;margin-top:0.6rem;"></audio>
+                <div id="sing-feedback" class="feedback-box">Live WebAudio pitch detector works offline. Click "Start Pitch Mic" to trace notes in real time.</div>
+            </aside>
+        </section>
+
+        <!-- SPEAKING TAB -->
+        <section id="panel-speaking" class="panel-grid hidden">
+            <div class="card">
+                <h2>Speaking &amp; Diction Recorder</h2>
+                <div class="controls-inline">
+                    <select id="prompt-select">
+                        <option value="clear_pitch">Startup Elevator Pitch (30s Clear Pace)</option>
+                        <option value="tongue_twister">Consonant Articulation Drill</option>
+                        <option value="storytelling">Warm Expressive Narration</option>
+                    </select>
+                    <button id="btn-rec-speak" class="btn btn-primary" type="button">⏺ Record Speech</button>
+                </div>
+
+                <label for="target-script" class="field-label">Target Practice Script (Editable)</label>
+                <textarea id="target-script" rows="4"></textarea>
+
+                <div class="tuner-readout" style="margin-top:0.75rem;">
+                    <div class="metric"><span class="lbl">Word Accuracy</span><strong id="speak-acc">—</strong></div>
+                    <div class="metric"><span class="lbl">Pace (WPM)</span><strong id="speak-wpm">—</strong></div>
+                    <div class="metric"><span class="lbl">Filler Words</span><strong id="speak-fillers">—</strong></div>
+                    <div class="metric"><span class="lbl">Recorded</span><strong id="speak-dur">0.0s</strong></div>
+                </div>
+
+                <div class="transcript-box">
+                    <strong>Whisper Transcript (`openai/whisper-large-v3`):</strong>
+                    <p id="transcript-text">Record your voice above, then click "Transcribe &amp; Coach (BYOP)".</p>
+                </div>
+            </div>
+
+            <aside class="card">
+                <h2>AI Pronunciation &amp; Pacing Coach (BYOP)</h2>
+                <p class="hint">Sends your 16kHz mono WAV recording to Pollinations Whisper (`openai/whisper-large-v3`), evaluates pace/articulation (`gpt-5.4-nano`), and speaks a correction (`tts-1`).</p>
+                <div class="btn-col">
+                    <button id="btn-analyze-speak" class="btn btn-teal" type="button">Transcribe &amp; Coach (BYOP)</button>
+                    <button id="btn-tts-speak" class="btn hidden" type="button">🔊 Listen to Model Pronunciation</button>
+                </div>
+                <audio id="speak-audio" controls class="hidden" style="width:100%;margin-top:0.6rem;"></audio>
+                <div id="speak-feedback" class="feedback-box">No recording submitted yet. Connect via &lt;polli-connect&gt; when ready to analyze your recording.</div>
+            </aside>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <a href="https://pollinations.ai/?ref=badge" target="_blank" rel="noopener">
+            <img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai" height="28" />
+        </a>
+        <p>Built for <a href="https://github.com/pollinations/pollinations/issues/20022" target="_blank" rel="noopener">Pollinations Quest #20022</a> · Bring Your Own Pollen (BYOP)</p>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+</body>
+</html>
